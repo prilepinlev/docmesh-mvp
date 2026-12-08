@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: docmesh-prod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docmesh-gateway
+  namespace: docmesh-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: docmesh-gateway
+  template:
+    metadata:
+      labels:
+        app: docmesh-gateway
+    spec:
+      containers:
+        - name: gateway
+          image: registry.docmesh.local/aksp/docmesh:latest
+          ports:
+            - containerPort: 5000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo-document
+  namespace: docmesh-prod
+spec:
+  serviceName: mongo-document
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo-document
+  template:
+    metadata:
+      labels:
+        app: mongo-document
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7.0
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: doc-storage
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: doc-storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: docmesh-gateway-hpa
+  namespace: docmesh-prod
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: docmesh-gateway
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65

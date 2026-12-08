@@ -1,0 +1,50 @@
+services:
+  mongo-identity:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: identity_db
+    volumes:
+      - docmesh_identity:/data/db
+
+  mongo-document:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: document_db
+    volumes:
+      - docmesh_document:/data/db
+
+  mongo-version:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: version_db
+    volumes:
+      - docmesh_version:/data/db
+
+  mongo-comment:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: comment_db
+    volumes:
+      - docmesh_comment:/data/db
+
+  docmesh-cluster:
+    build: .
+    environment:
+      NODE_ENV: production
+      IDENTITY_MONGO_URI: mongodb://mongo-identity:27017/identity_db
+      DOCUMENT_MONGO_URI: mongodb://mongo-document:27017/document_db
+      VERSION_MONGO_URI: mongodb://mongo-version:27017/version_db
+      COMMENT_MONGO_URI: mongodb://mongo-comment:27017/comment_db
+    depends_on:
+      - mongo-identity
+      - mongo-document
+      - mongo-version
+      - mongo-comment
+    ports:
+      - "5000:5000"
+
+volumes:
+  docmesh_identity:
+  docmesh_document:
+  docmesh_version:
+  docmesh_comment:

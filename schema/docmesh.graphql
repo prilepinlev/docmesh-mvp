@@ -1,0 +1,125 @@
+# DocMesh GraphQL Schema Definition Language (SDL)
+# Система совместного редактирования и управления документами
+
+enum AccessRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum CommentState {
+  OPEN
+  RESOLVED
+}
+
+type Account {
+  id: ID!
+  email: String!
+  displayName: String!
+  department: String!
+  createdAt: String!
+}
+
+type SessionPayload {
+  token: String!
+  account: Account!
+}
+
+type PermissionEntry {
+  accountId: ID!
+  email: String!
+  role: AccessRole!
+}
+
+type DocumentItem {
+  id: ID!
+  folder: String!
+  title: String!
+  content: String!
+  version: Int!
+  ownerId: ID!
+  updatedBy: String!
+  updatedAt: String!
+  permissions: [PermissionEntry!]!
+}
+
+type DocumentRevision {
+  id: ID!
+  documentId: ID!
+  version: Int!
+  title: String!
+  content: String!
+  authorName: String!
+  changeNote: String!
+  createdAt: String!
+}
+
+type DocComment {
+  id: ID!
+  documentId: ID!
+  authorName: String!
+  body: String!
+  state: CommentState!
+  createdAt: String!
+}
+
+input SignUpInput {
+  email: String!
+  password: String!
+  displayName: String!
+  department: String
+}
+
+input SignInInput {
+  email: String!
+  password: String!
+}
+
+input CreateDocInput {
+  folder: String!
+  title: String!
+  content: String!
+  ownerId: ID!
+  authorName: String!
+}
+
+input UpdateDocInput {
+  documentId: ID!
+  expectedVersion: Int!
+  title: String!
+  content: String!
+  authorName: String!
+  changeNote: String!
+}
+
+input ShareDocInput {
+  documentId: ID!
+  email: String!
+  role: AccessRole!
+}
+
+input AddCommentInput {
+  documentId: ID!
+  authorName: String!
+  body: String!
+}
+
+type Query {
+  status: String!
+  currentAccount: Account
+  documents(folder: String, search: String): [DocumentItem!]!
+  document(id: ID!): DocumentItem
+  revisions(documentId: ID!): [DocumentRevision!]!
+  comments(documentId: ID!): [DocComment!]!
+}
+
+type Mutation {
+  signUp(input: SignUpInput!): SessionPayload!
+  signIn(input: SignInInput!): SessionPayload!
+  createDocument(input: CreateDocInput!): DocumentItem!
+  updateDocument(input: UpdateDocInput!): DocumentItem!
+  rollbackDocument(documentId: ID!, targetVersion: Int!, authorName: String!): DocumentItem!
+  shareDocument(input: ShareDocInput!): DocumentItem!
+  addComment(input: AddCommentInput!): DocComment!
+  resolveComment(commentId: ID!): DocComment!
+}
